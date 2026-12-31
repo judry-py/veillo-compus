@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "647848267430",
+    "project_id": "veillo-compus",
+    "storage_bucket": "veillo-compus.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:647848267430:android:06c1cc66bbfe6ca4072e67",
+        "android_client_info": {
+          "package_name": "com.judry.veillocampus"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA_6lgW56z4zuzPGtMMcEsLK6gEgwUuZGY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

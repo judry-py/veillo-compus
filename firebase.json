@@ -1,0 +1,25 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "veillo-compus",
+          "appId": "1:647848267430:android:06c1cc66bbfe6ca4072e67",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "veillo-compus",
+          "configurations": {
+            "android": "1:647848267430:android:06c1cc66bbfe6ca4072e67"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

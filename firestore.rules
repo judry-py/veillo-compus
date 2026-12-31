@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidFiliereDomain(filiereId, domainId) {
+      return (filiereId == 'informatique_gestion' && domainId == 'info')
+          || (filiereId == 'grh' && domainId == 'gestion')
+          || (filiereId == 'science_gestion' && domainId == 'gestion')
+          || (filiereId == 'gestion_projets' && domainId == 'gestion')
+          || (filiereId == 'comptabilite_gestion' && domainId == 'finance')
+          || (filiereId == 'banque_finance' && domainId == 'finance')
+          || (filiereId == 'marketing_commerce' && domainId == 'commerce')
+          || (filiereId == 'logistique_transport' && domainId == 'commerce')
+          || (filiereId == 'droit_public_prive' && domainId == 'droit')
+          || (filiereId == 'lsi_sciences_infirmieres' && domainId == 'sante');
+    }
+
+    function hasValidUserShape(data) {
+      return data.keys().hasOnly([
+            'name',
+            'filiereId',
+            'domainId',
+            'createdAt',
+            'lastFiliereChangeAt'
+          ])
+          && data.keys().hasAll([
+            'name',
+            'filiereId',
+            'domainId',
+            'createdAt',
+            'lastFiliereChangeAt'
+          ])
+          && data.name is string
+          && data.name.size() > 0
+          && data.name.size() <= 120
+          && data.filiereId is string
+          && data.domainId is string
+          && data.createdAt is timestamp
+          && isValidFiliereDomain(data.filiereId, data.domainId);
+    }
+
+    function changeDays() {
+      return exists(/databases/$(database)/documents/config/app)
+          && get(/databases/$(database)/documents/config/app).data.filiereChangeDays is int
+          && get(/databases/$(database)/documents/config/app).data.filiereChangeDays > 0
+          ? get(/databases/$(database)/documents/config/app).data.filiereChangeDays
+          : 60;
+    }
+
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+          && hasValidUserShape(request.resource.data)
+          && request.resource.data.lastFiliereChangeAt == null;
+
+      allow update: if isOwner(uid)
+          && hasValidUserShape(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt
+          && (
+            (
+              request.resource.data.filiereId == resource.data.filiereId
+              && request.resource.data.domainId == resource.data.domainId
+              && request.resource.data.lastFiliereChangeAt == resource.data.lastFiliereChangeAt
+            )
+            || (
+              (request.resource.data.filiereId != resource.data.filiereId
+                || request.resource.data.domainId != resource.data.domainId)
+              && request.resource.data.lastFiliereChangeAt == request.time
+              && (
+                resource.data.lastFiliereChangeAt == null
+                || request.time >= resource.data.lastFiliereChangeAt + duration.value(changeDays(), 'd')
+              )
+            )
+          );
+    }
+
+    match /articles/{id} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /config/{docId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

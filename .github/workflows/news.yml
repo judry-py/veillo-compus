@@ -1,0 +1,35 @@
+name: Veillo Campus - Veille
+
+on:
+  schedule:
+    - cron: "23 */6 * * *" # collecte toutes les 6h
+    - cron: "7 7 * * *"    # 08h07 heure de Bangui (UTC+1) pour le digest quotidien
+  workflow_dispatch:
+    inputs:
+      force_digest:
+        description: "Forcer l'envoi du digest"
+        type: boolean
+        default: false
+
+concurrency:
+  group: veillo-campus-veille
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - run: npm install --no-audit --no-fund
+
+      - run: npx tsx run.ts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE_DIGEST: ${{ inputs.force_digest }}
