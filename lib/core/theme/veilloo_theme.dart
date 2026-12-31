@@ -9,13 +9,16 @@ abstract final class VeillooColors {
   static const primarySoft = Color(0xFF1F6B54);
   static const onPrimary = Color(0xFFFBF7F0);
 
-  // Orange (décor #E8772E, texte WCAG AA #B4530F)
+  // Orange (décor #E8772E, texte WCAG AA #B4530F en clair / #F29B63 en sombre)
   static const secondary = Color(0xFFE8772E);
   static const secondaryText = Color(0xFFB4530F);
   static const onSecondary = Color(0xFFFFFFFF);
   static const secondarySoft = Color(0xFFF29B63);
   static const accent = Color(0xFFE8772E);
   static const onAccent = Color(0xFFFFFFFF);
+
+  static Color orangeText(Brightness brightness) =>
+      brightness == Brightness.dark ? secondarySoft : secondaryText;
 
   // Fond ivoire & texte
   static const backgroundLight = Color(0xFFFBF7F0);
@@ -227,7 +230,7 @@ abstract final class VeillooTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: scheme.secondary,
+          foregroundColor: isLight ? VeillooColors.secondaryText : scheme.secondary,
           textStyle: GoogleFonts.roboto(
             fontSize: 14,
             fontWeight: FontWeight.w700,

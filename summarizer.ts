@@ -194,7 +194,10 @@ export async function summarizeDomain(
       published_at: src.publishedAt.toISOString(),
       generated_at: now,
       reading_time: Math.max(1, Math.round(wordCount / 180)),
-      importance: Math.min(5, Math.max(1, Number(item.importance) || 3)),
+      importance: Math.min(
+        5,
+        Math.max(1, Math.round(Number(item.importance) || 3))
+      ),
     };
     if (src.imageUrl) {
       article.image_url = src.imageUrl;

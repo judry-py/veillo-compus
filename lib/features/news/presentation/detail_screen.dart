@@ -36,7 +36,17 @@ class _DetailScreenState extends State<DetailScreen> {
       }
     } catch (e) {
       debugPrint('[DetailScreen] Ouverture source échouée : $e');
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      try {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } catch (e2) {
+        debugPrint('[DetailScreen] Repli navigateur externe échoué : $e2');
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Impossible d\'ouvrir le lien de la source.'),
+          ),
+        );
+      }
     }
   }
 
@@ -51,7 +61,7 @@ class _DetailScreenState extends State<DetailScreen> {
         title: Text(
           cat.label.toUpperCase(),
           style: theme.textTheme.labelLarge?.copyWith(
-            color: cat.color,
+            color: cat.colorFor(theme.brightness),
             fontWeight: FontWeight.w800,
             letterSpacing: 1.1,
           ),
@@ -124,7 +134,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   child: Text(
                     'Source officielle',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: VeillooColors.primary,
+                      color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -208,7 +218,7 @@ class _DetailScreenState extends State<DetailScreen> {
                   Text(
                     'Impact pour toi',
                     style: theme.textTheme.labelLarge?.copyWith(
-                      color: VeillooColors.primary,
+                      color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

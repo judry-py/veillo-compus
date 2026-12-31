@@ -199,13 +199,14 @@ class _DomainHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(domain.icon, size: 18, color: VeillooColors.secondary),
+        Icon(domain.icon,
+            size: 18, color: VeillooColors.orangeText(theme.brightness)),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             domain.name.toUpperCase(),
             style: theme.textTheme.labelMedium?.copyWith(
-              color: VeillooColors.secondary,
+              color: VeillooColors.orangeText(theme.brightness),
               letterSpacing: 1.1,
               fontWeight: FontWeight.w800,
             ),

@@ -117,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     Icon(
                                       domain.icon,
                                       size: 16,
-                                      color: VeillooColors.secondaryText,
+                                      color: VeillooColors.orangeText(theme.brightness),
                                     ),
                                     const SizedBox(width: 6),
                                     Expanded(
@@ -127,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                         overflow: TextOverflow.ellipsis,
                                         style: theme.textTheme.labelLarge
                                             ?.copyWith(
-                                          color: VeillooColors.secondaryText,
+                                          color: VeillooColors.orangeText(theme.brightness),
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -244,25 +244,32 @@ class _FeaturedArticleCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: VeillooColors.primary.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          'À LA UNE · ${cat.label.toUpperCase()}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: VeillooColors.primary,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.6,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary
+                                .withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            'À LA UNE · ${cat.label.toUpperCase()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.brightness == Brightness.dark
+                                  ? theme.colorScheme.primary
+                                  : VeillooColors.primary,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
                           ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         '${article.readingTime} min',
                         style: theme.textTheme.labelSmall?.copyWith(

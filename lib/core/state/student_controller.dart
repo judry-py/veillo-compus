@@ -16,6 +16,7 @@ class StudentController extends ChangeNotifier {
 
   static const _prefsKey = 'student_profile_cache_v2';
   static const int defaultFiliereChangeDays = 60;
+  static const _serverTimeout = Duration(seconds: 10);
 
   final FirebaseAuth _auth = FirebaseAuth.instance;
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -130,20 +131,24 @@ class StudentController extends ChangeNotifier {
   Future<void> _syncFromServer(User user) async {
     await _loadConfig();
     try {
-      final doc = await _db.collection('users').doc(user.uid).get();
+      final doc = await _db
+          .collection('users')
+          .doc(user.uid)
+          .get()
+          .timeout(_serverTimeout);
       if (doc.exists) {
         final data = doc.data()!;
         _name = (data['name'] as String?)?.trim().isNotEmpty == true
             ? data['name'] as String
             : (user.displayName ?? '');
         _filiereId = data['filiereId'] as String?;
-        _domainId = data['domainId'] as String? ?? filiereById(_filiereId)?.domainId;
+        _domainId =
+            data['domainId'] as String? ?? filiereById(_filiereId)?.domainId;
         final ts = data['lastFiliereChangeAt'];
         _lastFiliereChangeAt = ts is Timestamp ? ts.toDate() : null;
         await _saveLocalPrefs();
         await _syncNotifications();
       } else {
-        // Compte Auth existant sans profil Firestore -> choix de filière requis.
         _name = user.displayName ?? _name;
         _filiereId = null;
         _domainId = null;
@@ -152,14 +157,31 @@ class StudentController extends ChangeNotifier {
       }
     } catch (e) {
       debugPrint('[StudentController] Sync Firestore impossible : $e');
-      // En mode hors ligne, on conserve le cache local s'il correspond au même uid.
       await NotificationService.instance.retryPendingTopics();
+    }
+  }
+
+  /// Vérifie la connectivité réelle avec Firestore avant une mutation critique
+  /// (évite qu'une écriture hors ligne reste bloquée ou en attente locale).
+  Future<void> _ensureServerReachable() async {
+    final doc = await _db
+        .collection('config')
+        .doc('app')
+        .get(const GetOptions(source: Source.server))
+        .timeout(_serverTimeout);
+    final days = doc.data()?['filiereChangeDays'];
+    if (days is int && days > 0) {
+      _filiereChangeDays = days;
     }
   }
 
   Future<void> _loadConfig() async {
     try {
-      final doc = await _db.collection('config').doc('app').get();
+      final doc = await _db
+          .collection('config')
+          .doc('app')
+          .get()
+          .timeout(_serverTimeout);
       final days = doc.data()?['filiereChangeDays'];
       if (days is int && days > 0) {
         _filiereChangeDays = days;
@@ -245,10 +267,12 @@ class StudentController extends ChangeNotifier {
     }
 
     try {
-      final cred = await _auth.createUserWithEmailAndPassword(
-        email: trimmedEmail,
-        password: password,
-      );
+      final cred = await _auth
+          .createUserWithEmailAndPassword(
+            email: trimmedEmail,
+            password: password,
+          )
+          .timeout(_serverTimeout);
       final user = cred.user;
       if (user != null) {
         await user.updateDisplayName(trimmedName);
@@ -263,8 +287,12 @@ class StudentController extends ChangeNotifier {
       }
       return null;
     } on FirebaseAuthException catch (e) {
-      debugPrint('[StudentController] register FirebaseAuthException: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] register FirebaseAuthException: ${e.code} ${e.message}',
+      );
       return _mapAuthError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] register erreur: $e');
       return 'Impossible de créer le compte pour le moment. Réessaie.';
@@ -285,10 +313,12 @@ class StudentController extends ChangeNotifier {
     }
 
     try {
-      final cred = await _auth.signInWithEmailAndPassword(
-        email: trimmedEmail,
-        password: password,
-      );
+      final cred = await _auth
+          .signInWithEmailAndPassword(
+            email: trimmedEmail,
+            password: password,
+          )
+          .timeout(_serverTimeout);
       final user = cred.user;
       if (user != null) {
         _uid = user.uid;
@@ -298,8 +328,12 @@ class StudentController extends ChangeNotifier {
       }
       return null;
     } on FirebaseAuthException catch (e) {
-      debugPrint('[StudentController] login FirebaseAuthException: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] login FirebaseAuthException: ${e.code} ${e.message}',
+      );
       return _mapAuthError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] login erreur: $e');
       return 'Connexion impossible pour le moment. Vérifie ta connexion.';
@@ -313,11 +347,15 @@ class StudentController extends ChangeNotifier {
       return 'Indique une adresse e-mail valide.';
     }
     try {
-      await _auth.sendPasswordResetEmail(email: trimmedEmail);
+      await _auth
+          .sendPasswordResetEmail(email: trimmedEmail)
+          .timeout(_serverTimeout);
       return null;
     } on FirebaseAuthException catch (e) {
       debugPrint('[StudentController] reset FirebaseAuthException: ${e.code}');
       return _mapAuthError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] reset erreur: $e');
       return 'Impossible d\'envoyer l\'e-mail de réinitialisation.';
@@ -338,13 +376,18 @@ class StudentController extends ChangeNotifier {
             : 'Étudiant');
 
     try {
-      await _db.collection('users').doc(user.uid).set({
-        'name': resolvedName,
-        'filiereId': selected.id,
-        'domainId': selected.domainId,
-        'createdAt': FieldValue.serverTimestamp(),
-        'lastFiliereChangeAt': null,
-      });
+      await _ensureServerReachable();
+      await _db
+          .collection('users')
+          .doc(user.uid)
+          .set({
+            'name': resolvedName,
+            'filiereId': selected.id,
+            'domainId': selected.domainId,
+            'createdAt': FieldValue.serverTimestamp(),
+            'lastFiliereChangeAt': null,
+          })
+          .timeout(_serverTimeout);
       _uid = user.uid;
       _name = resolvedName;
       _email = user.email ?? _email;
@@ -356,8 +399,12 @@ class StudentController extends ChangeNotifier {
       notifyListeners();
       return null;
     } on FirebaseException catch (e) {
-      debugPrint('[StudentController] completeOnboarding erreur: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] completeOnboarding erreur: ${e.code} ${e.message}',
+      );
       return _mapFirestoreError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] completeOnboarding erreur: $e');
       return 'Impossible d\'enregistrer ta filière. Vérifie ta connexion.';
@@ -373,17 +420,20 @@ class StudentController extends ChangeNotifier {
     }
     if (selected.id == _filiereId) return null;
 
-    await _loadConfig();
-    if (!canChangeFiliere) {
-      return 'Changement bloqué pendant le délai réglementaire.';
-    }
-
     try {
-      await _db.collection('users').doc(user.uid).update({
-        'filiereId': selected.id,
-        'domainId': selected.domainId,
-        'lastFiliereChangeAt': FieldValue.serverTimestamp(),
-      });
+      await _ensureServerReachable();
+      if (!canChangeFiliere) {
+        return 'Changement bloqué pendant le délai réglementaire.';
+      }
+      await _db
+          .collection('users')
+          .doc(user.uid)
+          .update({
+            'filiereId': selected.id,
+            'domainId': selected.domainId,
+            'lastFiliereChangeAt': FieldValue.serverTimestamp(),
+          })
+          .timeout(_serverTimeout);
       _filiereId = selected.id;
       _domainId = selected.domainId;
       _lastFiliereChangeAt = DateTime.now();
@@ -391,8 +441,12 @@ class StudentController extends ChangeNotifier {
       notifyListeners();
       return null;
     } on FirebaseException catch (e) {
-      debugPrint('[StudentController] changeFiliere erreur: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] changeFiliere erreur: ${e.code} ${e.message}',
+      );
       return _mapFirestoreError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] changeFiliere erreur: $e');
       return 'Impossible de changer de filière. Vérifie ta connexion.';
@@ -431,34 +485,43 @@ class StudentController extends ChangeNotifier {
   }
 
   /// Supprime le profil Firestore puis le compte Firebase Auth.
-  Future<String?> deleteAccount({String? currentPassword}) async {
+  /// Réauthentifie d'abord pour éviter de supprimer Firestore si Auth échoue.
+  Future<String?> deleteAccount({required String currentPassword}) async {
     final user = _auth.currentUser;
     if (user == null) return 'Aucun compte connecté.';
+    if (currentPassword.isEmpty) {
+      return 'Saisis ton mot de passe pour confirmer la suppression.';
+    }
 
     try {
-      if (currentPassword != null &&
-          currentPassword.isNotEmpty &&
-          user.email != null) {
+      if (user.email != null) {
         final cred = EmailAuthProvider.credential(
           email: user.email!,
           password: currentPassword,
         );
-        await user.reauthenticateWithCredential(cred);
+        await user.reauthenticateWithCredential(cred).timeout(_serverTimeout);
       }
 
+      await _ensureServerReachable();
+      await _db.collection('users').doc(user.uid).delete().timeout(_serverTimeout);
+      await user.delete().timeout(_serverTimeout);
       await NotificationService.instance.clearAllSubscriptions();
-      await _db.collection('users').doc(user.uid).delete();
-      await user.delete();
       _clearProfileState();
       await _saveLocalPrefs();
       notifyListeners();
       return null;
     } on FirebaseAuthException catch (e) {
-      debugPrint('[StudentController] deleteAccount Auth erreur: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] deleteAccount Auth erreur: ${e.code} ${e.message}',
+      );
       return _mapAuthError(e);
     } on FirebaseException catch (e) {
-      debugPrint('[StudentController] deleteAccount Firestore erreur: ${e.code} ${e.message}');
+      debugPrint(
+        '[StudentController] deleteAccount Firestore erreur: ${e.code} ${e.message}',
+      );
       return _mapFirestoreError(e);
+    } on TimeoutException {
+      return 'Hors ligne : vérifie ta connexion Internet et réessaie.';
     } catch (e) {
       debugPrint('[StudentController] deleteAccount erreur: $e');
       return 'Impossible de supprimer le compte. Vérifie ta connexion.';

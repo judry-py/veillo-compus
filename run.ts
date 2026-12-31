@@ -119,9 +119,9 @@ async function runPipeline(date: string): Promise<Article[]> {
   return articles;
 }
 
-async function cleanupSeen() {
+async function cleanupCollection(name: string) {
   const old = await db
-    .collection("seen_urls")
+    .collection(name)
     .where("expireAt", "<", new Date())
     .limit(FIRESTORE_BATCH_LIMIT)
     .get();
@@ -129,7 +129,12 @@ async function cleanupSeen() {
   const batch = db.batch();
   old.docs.forEach((d) => batch.delete(d.ref));
   await batch.commit();
-  console.log(`${old.size} anciennes entrées seen_urls supprimées`);
+  console.log(`${old.size} anciennes entrées ${name} supprimées`);
+}
+
+async function cleanupExpired() {
+  await cleanupCollection("seen_urls");
+  await cleanupCollection("sent_alerts");
 }
 
 // ---------- Notifications ----------
@@ -236,7 +241,7 @@ async function main() {
   console.log(`Exécution Veillo Campus (Bangui ${date}, heure=${hour})`);
 
   const articles = await runPipeline(date);
-  await cleanupSeen();
+  await cleanupExpired();
 
   // Alertes importantes même pendant le run du digest, sans doublon
   await sendAlerts(articles);

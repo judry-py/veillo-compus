@@ -255,7 +255,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Text(
                             'Domaine : ${domain.name}',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: VeillooColors.secondaryText,
+                              color: VeillooColors.orangeText(theme.brightness),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -314,8 +314,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         leading: const Icon(Icons.brightness_6_outlined),
                         title: const Text('Thème sombre'),
                         trailing: Switch(
-                          value: ThemeController.instance.themeMode ==
-                              ThemeMode.dark,
+                          value: theme.brightness == Brightness.dark,
                           onChanged: (dark) =>
                               ThemeController.instance.setThemeMode(
                             dark ? ThemeMode.dark : ThemeMode.light,

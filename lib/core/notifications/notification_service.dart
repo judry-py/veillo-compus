@@ -216,8 +216,12 @@ class NotificationService {
     final repo = _repo;
     final nav = _navigatorKey?.currentState;
     if (repo == null || nav == null) return;
-    final article = await repo.getById(id);
-    if (article == null) return;
-    nav.push(MaterialPageRoute(builder: (_) => DetailScreen(article: article)));
+    try {
+      final article = await repo.getById(id);
+      if (article == null) return;
+      nav.push(MaterialPageRoute(builder: (_) => DetailScreen(article: article)));
+    } catch (e) {
+      debugPrint('[NotificationService] Ouverture article $id impossible : $e');
+    }
   }
 }

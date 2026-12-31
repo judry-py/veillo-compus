@@ -28,6 +28,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
     super.dispose();
   }
 
+  Future<void> _refresh(String domainId) async {
+    try {
+      await _repo.refresh(domainId, limit: 200);
+    } catch (error, stackTrace) {
+      debugPrint(
+        '[ExploreScreen] Actualisation échouée ($domainId) : $error\n$stackTrace',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Hors connexion : affichage du cache.'),
+        ),
+      );
+    }
+  }
+
   List<Article> _filter(List<Article> all, String? activeCategory) {
     final words =
         normalize(_query).split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
@@ -127,9 +143,29 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         return Center(
                           child: Padding(
                             padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'Impossible de charger les articles.',
-                              style: theme.textTheme.bodyLarge,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.cloud_off_rounded,
+                                  size: 48,
+                                  color: theme.colorScheme.error,
+                                ),
+                                const SizedBox(height: 12),
+                                Text(
+                                  'Impossible de charger les articles.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton.icon(
+                                  onPressed: () => _refresh(domainId),
+                                  icon: const Icon(Icons.refresh),
+                                  label: const Text('Réessayer'),
+                                ),
+                              ],
                             ),
                           ),
                         );
@@ -139,33 +175,46 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       }
                       final results = _filter(snap.data!, activeCategory);
                       if (results.isEmpty) {
-                        return Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'Aucun article ne correspond à ta recherche.',
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
+                        return RefreshIndicator(
+                          onRefresh: () => _refresh(domainId),
+                          child: ListView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                  vertical: 72,
+                                ),
+                                child: Text(
+                                  'Aucun article ne correspond à ta recherche.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
-                            ),
+                            ],
                           ),
                         );
                       }
-                      return ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-                        itemCount: results.length,
-                        itemBuilder: (_, i) {
-                          final a = results[i];
-                          return ArticleCard(
-                            article: a,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => DetailScreen(article: a),
+                      return RefreshIndicator(
+                        onRefresh: () => _refresh(domainId),
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                          itemCount: results.length,
+                          itemBuilder: (_, i) {
+                            final a = results[i];
+                            return ArticleCard(
+                              article: a,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => DetailScreen(article: a),
+                                ),
                               ),
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       );
                     },
                   ),

@@ -33,13 +33,35 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const MAX_PER_SOURCE = 10;
 const EXCERPT_LENGTH = 1500;
 
-function clean(text = ""): string {
+function decodeEntities(text: string): string {
   return text
-    .replace(/<[^<>]*>/g, " ")
     .replaceAll("&nbsp;", " ")
+    .replaceAll("&amp;", "&")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&#39;", "'")
+    .replaceAll("&apos;", "'")
+    .replaceAll("&rsquo;", "’")
+    .replaceAll("&lsquo;", "‘")
+    .replaceAll("&ldquo;", "«")
+    .replaceAll("&rdquo;", "»")
+    .replaceAll("&ndash;", "–")
+    .replaceAll("&mdash;", "—")
+    .replaceAll("&hellip;", "…")
+    .replace(/&#(\d+);/g, (_, dec) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : _;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : _;
+    });
+}
+
+function clean(text = "", maxLength = EXCERPT_LENGTH): string {
+  return decodeEntities(text.replace(/<[^<>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, EXCERPT_LENGTH);
+    .slice(0, maxLength);
 }
 
 function normalizeUrl(url: string): string {
@@ -86,8 +108,8 @@ async function fetchSource(source: Source, since: number): Promise<RawArticle[]>
         tier: source.tier,
         domain: source.domain,
         lang: source.lang,
-        title: (item.title ?? "").trim(),
-        url: item.link ?? "",
+        title: clean(item.title ?? "", 300),
+        url: (item.link ?? "").trim(),
         publishedAt: date,
         excerpt: clean(item.contentSnippet ?? item.content ?? item.summary),
         imageUrl: extractImageUrl(item),
