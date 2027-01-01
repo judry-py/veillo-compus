@@ -170,17 +170,13 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           children: [
             Row(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  padding: const EdgeInsets.all(9),
-                  decoration: BoxDecoration(
-                    color: VeillooColors.backgroundLight,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
                   child: Image.asset(
-                    'assets/images/logo_symbol.png',
-                    fit: BoxFit.contain,
+                    'assets/icon/app_icon.png',
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
                   ),
                 ),
                 const SizedBox(width: 14),
@@ -227,13 +223,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            Container(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-              decoration: BoxDecoration(
-                color: VeillooColors.cardLight,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
+            Theme(
+              data: VeillooTheme.light(),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                decoration: BoxDecoration(
+                  color: VeillooColors.cardLight,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
@@ -310,6 +308,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                       alignment: Alignment.centerRight,
                       child: TextButton(
                         onPressed: _busy ? null : _forgotPassword,
+                        style: TextButton.styleFrom(
+                          foregroundColor: VeillooColors.secondaryText,
+                        ),
                         child: const Text('Mot de passe oublié ?'),
                       ),
                     ),
@@ -357,6 +358,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                         : Text(_isSignUp ? 'Créer mon compte' : 'Se connecter'),
                   ),
                 ],
+              ),
               ),
             ),
             const SizedBox(height: 16),
@@ -411,7 +413,7 @@ class _ModeTab extends StatelessWidget {
               style: theme.textTheme.labelLarge?.copyWith(
                 color: selected
                     ? VeillooColors.primary
-                    : theme.colorScheme.onSurfaceVariant,
+                    : VeillooColors.foregroundLight,
                 fontWeight: FontWeight.w700,
               ),
             ),

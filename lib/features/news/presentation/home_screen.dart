@@ -20,6 +20,22 @@ class _HomeScreenState extends State<HomeScreen> {
   final _repo = NewsRepository();
   String? _selectedCategory;
 
+  static const _africanSources = <String>[
+    'ecofin',
+    'financial afrik',
+    'sika finance',
+    'digital business africa',
+    'gabonreview',
+    'journal du cameroun',
+    'rfi afrique',
+    'le monde afrique',
+  ];
+
+  bool _isAfricanSource(Article article) {
+    final name = article.sourceName.toLowerCase();
+    return _africanSources.any(name.contains);
+  }
+
   String _greeting() {
     final hour = DateTime.now().hour;
     final prefix = hour >= 18 || hour < 5 ? 'Bonsoir' : 'Bonjour';
@@ -88,9 +104,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 final filtered = activeCategory == null
                     ? all
                     : all.where((a) => a.category == activeCategory).toList();
-                final featured = filtered.isNotEmpty ? filtered.first : null;
-                final rest =
-                    filtered.length > 1 ? filtered.sublist(1) : const <Article>[];
+                final featured = filtered.isEmpty
+                    ? null
+                    : filtered.firstWhere(
+                        _isAfricanSource,
+                        orElse: () => filtered.first,
+                      );
+                final rest = featured == null
+                    ? const <Article>[]
+                    : filtered.where((a) => a.id != featured.id).toList();
 
                 return RefreshIndicator(
                   onRefresh: () => _refresh(domainId),
@@ -323,13 +345,13 @@ class _ArticleBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fallback = Container(
-      height: 132,
+      height: 80,
       width: double.infinity,
       color: VeillooColors.primary.withValues(alpha: 0.08),
       child: Center(
         child: Icon(
           domain.icon,
-          size: 44,
+          size: 32,
           color: VeillooColors.primary.withValues(alpha: 0.65),
         ),
       ),

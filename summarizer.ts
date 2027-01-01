@@ -73,10 +73,13 @@ Pour chaque article choisi, rédige EN FRANÇAIS :
 - index : le numéro entre crochets de l'article source
 - title : titre clair et factuel (max 90 caractères)
 - category : exactement une des valeurs suivantes : ${categoriesList}
-- summary : 2 à 3 phrases fidèles à la source
+- summary : 2 à 3 phrases fidèles à la source. Indique explicitement le pays concerné (d'après la source). Si une règle juridique ou réglementaire est évoquée et ne s'applique que hors de l'espace OHADA, précise-le clairement dans le résumé.
 - key_points : 3 points clés courts
 - impact : 1 phrase concrète expliquant ce que cela change pour un étudiant de ce domaine
-- importance : entier de 1 à 5 (5 = majeur/urgent et rare, 4 = important, 3 = intéressant, 1-2 = mineur).
+- importance : entier de 1 à 5 :
+  * 5 = urgent et concernant directement les étudiants du domaine
+  * 4 = changement majeur
+  * 3 ou moins = le reste (3 = intéressant, 1-2 = mineur).
 
 Règles strictes :
 - Base-toi UNIQUEMENT sur le titre et l'extrait fournis. N'invente aucun chiffre, nom, lieu, texte de loi ni date absent de la source.
