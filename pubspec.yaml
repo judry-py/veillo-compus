@@ -56,6 +56,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.0
+  flutter_native_splash: ^2.4.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -69,27 +70,29 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/
-    - assets/icon/app_icon.png
+    - assets/branding/icone_campus.png
+    - assets/branding/icone_campus_avant_plan.png
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: assets/icon/app_icon.png
+  image_path: assets/branding/icone_campus.png
   remove_alpha_ios: true
-  adaptive_icon_background: assets/icon/app_icon_background.png
-  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
-  adaptive_icon_monochrome: assets/icon/app_icon_monochrome.png
+  adaptive_icon_background: "#0F4C3A"
+  adaptive_icon_foreground: assets/branding/icone_campus_avant_plan.png
 
 flutter_native_splash:
-  color: "#060B26"
-  color_dark: "#060B26"
-  image: assets/images/logo_symbol.png
-  image_dark: assets/images/logo_symbol.png
+  color: "#0F4C3A"
+  color_dark: "#0F4C3A"
+  image: assets/branding/icone_campus_avant_plan.png
+  image_dark: assets/branding/icone_campus_avant_plan.png
   android_12:
-    color: "#0B1250"
-    icon_background_color: "#0B1250"
-    image: assets/icon/app_icon_foreground.png
+    color: "#0F4C3A"
+    color_dark: "#0F4C3A"
+    icon_background_color: "#0F4C3A"
+    icon_background_color_dark: "#0F4C3A"
+    image: assets/branding/icone_campus_avant_plan.png
+    image_dark: assets/branding/icone_campus_avant_plan.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

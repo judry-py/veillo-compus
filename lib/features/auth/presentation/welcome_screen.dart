@@ -173,7 +173,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: Image.asset(
-                    'assets/icon/app_icon.png',
+                    'assets/branding/icone_campus.png',
                     width: 72,
                     height: 72,
                     fit: BoxFit.cover,

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Couleur d'accent des notifications -->
-    <color name="notification_color">#2F5BFF</color>
+    <color name="notification_color">#0F4C3A</color>
+	<color name="ic_launcher_background">#0F4C3A</color>
 </resources>
